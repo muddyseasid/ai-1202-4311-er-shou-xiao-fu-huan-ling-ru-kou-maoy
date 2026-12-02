@@ -42,10 +42,12 @@
 
 发布响应的 `impact` 下用 `family_traffic_plan` 展示本版业务目录。运行状态的 `traffic.handover_assignment` 汇总近期查询中实际出具的结果和拒绝原因。
 
-来源行具有 `key`、`revision`、`label`、`body`、`market`、`group`、`opens`、`closes`、`audience`、`tags` 和领域专用的 `fields`。词典条目包括 `term`、`target`、`locale`、`from`、`until` 与 `priority`。增量撤单只提交 `key`、`revision` 和 `withdraw: true`。时间窗口采用左闭右开。
+来源行具有 `key`、`revision`、`label`、`body`、`market`、`group`、`opens`、`closes`、`audience`、`tags` 和领域专用的 `fields`。词典条目包括 `term`、`target`、`locale`、`from`、`until` 与 `priority`，并可用 `grade`（`jr`/`sr`，省略为 `any`）和 `allocation`（互斥层标识，省略为 `any`）声明消歧作用域。同一俗称在初中和高中、或不同互斥层可以指向不同通道：作用域不匹配的条目不进入该家庭的改写，并在回执 `query.disambiguated` 中留下词条、目标与被过滤层级（`grade`/`allocation`）的证据。只有词条、语言、学段、互斥层与优先级全部相同且时间窗重叠时，才按 `OVERLAPPING_ALIASES` 拒绝；不同消歧层的同名俗称允许并存。精确作用域条目比通配条目优先。增量撤单只提交 `key`、`revision` 和 `withdraw: true`。时间窗口采用左闭右开。
 
 ## 检索与响应
 
 本服务使用 `稀疏 TF-IDF 余弦` 文本检索和 `facet` 辅助路径。每路先确定名次，再加总 `1 / (28 + rank)`。无权限和已停用记录不进入倒排集合。授权变动以当前时间和请求时间中较晚的时间核验，特征观测仍读取请求时点。每个返回结果附业务判定理由、来源和对象修订号。`metrics.considered` 等于 `eligible + withheld`，`rendered` 受结果数量上限约束。
+
+扩写后的词走主路融合；未经词典扩写的原话词（回执 `query.verbatim_terms`）单独再跑一遍稀疏召回作为 `verbatim` 保护路。候选超过各路容量被截断时，只靠原话命中、未进入任何主路融合集的通道会以低于主路末位的保底分捞回，保证原话单独能找到的可办通道不被扩写噪声挤出；已在融合集里的通道不重复获得锚点加分，因此保护路只防丢失、不改排位。`retrieval_paths.verbatim` 给出保护路捞回的通道数。词典再发布或通道停办生成新版快照后，消歧结果与入口排位在同一版号下一起改判，旧版索引与词典指纹不会跨版复用。
 
 `status=insufficient_evidence` 表示没有可返回的业务结果。常见请求错误包括 `OBJECT_REQUIRED`、`REQUEST_ID_CONFLICT`、`EDITION_ADVANCED`。写请求和读取发布状态要求配置的操作员令牌，匿名查询只能使用读者权限，不能承接其他查询的会话上下文。

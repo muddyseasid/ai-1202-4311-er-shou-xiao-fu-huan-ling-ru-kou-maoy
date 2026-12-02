@@ -45,7 +45,9 @@ def render(frame, terms, retrieval, policy):
     receipt = {'status':'matched' if entries else 'insufficient_evidence', 'operation':'route-swap',
                'rows':entries, 'metrics':metrics, 'filters':dict(sorted(reasons.items())),
                'query':{'effective':terms.changed,'follows_context':terms.carried,
-                        'changes':[asdict(span) for span in terms.rewrites]},
+                        'changes':[asdict(span) for span in terms.rewrites],
+                        'disambiguated':[dict(item) for item in terms.disambiguated],
+                        'verbatim_terms':list(terms.verbatim)},
                'business_checks':policy.review,'retrieval_paths':retrieval.route_counts, 'versions':{'terms':terms.edition,'index':retrieval.edition,
                    'policy':policy.edition,'receipt':policy.edition},
                'business_result':operational_view(entries,reasons,terms), 'handover_assignment': handover_assignment(entries,metrics)}

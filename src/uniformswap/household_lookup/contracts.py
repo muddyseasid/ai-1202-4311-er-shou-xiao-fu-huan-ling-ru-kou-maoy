@@ -22,6 +22,8 @@ class SearchTerms:
     rewrites: tuple[Span, ...]
     carried: bool
     facts: dict
+    disambiguated: tuple[dict, ...] = ()
+    verbatim: tuple[str, ...] = ()
 
 
 def normalize_with_offsets(raw):

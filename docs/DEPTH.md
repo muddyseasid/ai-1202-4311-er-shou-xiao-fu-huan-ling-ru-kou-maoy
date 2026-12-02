@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | M1 | 来源登记 | 按来源编号和修订号记录提交，隔离格式异常及同版冲突。 | `src/uniformswap/wardrobe_offers/service.py`、`src/uniformswap/wardrobe_offers/manifest.py` | `tests/test_intake.py` |
 | M2 | 在线发布 | 事务提交当前索引、词典与授权指纹。撤回与收紧授权跨回滚保留。 | `src/uniformswap/swap_launches/service.py`、`src/uniformswap/swap_launches/reconcile.py` | `tests/test_edition.py` |
-| M3 | 查询理解 | 按生效窗口解读词典，以原文字符区间提供改写证据。 | `src/uniformswap/household_lookup/service.py`、`src/uniformswap/household_lookup/rewrite.py` | `tests/test_query.py` |
-| M4 | 多路检索 | 先检验可见范围，再融合文本倒排与第二条检索路径。 | `src/uniformswap/garment_lookup/service.py`、`src/uniformswap/garment_lookup/postings.py` | `tests/test_recall.py` |
+| M3 | 查询理解 | 按生效窗口解读词典，以原文字符区间提供改写证据；同名俗称按家庭学段与互斥层消歧，原话词保留为截断保护锚点。 | `src/uniformswap/household_lookup/service.py`、`src/uniformswap/household_lookup/rewrite.py` | `tests/test_query.py`、`tests/test_disambiguation.py` |
+| M4 | 多路检索 | 先检验可见范围，再融合文本倒排与第二条检索路径；原话锚点走保护路，截断时保住原话可办通道。 | `src/uniformswap/garment_lookup/service.py`、`src/uniformswap/garment_lookup/postings.py` | `tests/test_recall.py`、`tests/test_anchor_protection.py` |
 | M5 | 业务裁决 | 把候选裁决为可接受或排除，记录业务依据和必要的数值。 | `src/uniformswap/household_buckets/service.py`、`src/uniformswap/household_buckets/buckets_rules.py` | `tests/test_policy.py` |
 | M6 | 线上事件 | 把停用、授权、观测和预约事件绑定在对象修订与生效时刻上。 | `src/uniformswap/handover_health/service.py`、`src/uniformswap/handover_health/fold.py` | `tests/test_events.py` |
 | M7 | 响应记录 | 记载查询序号与裁决，产生可对账的结果及操作证据。 | `src/uniformswap/entry_slip/service.py`、`src/uniformswap/entry_slip/present.py` | `tests/test_receipt.py` |
@@ -28,5 +28,7 @@
 | TRAP-50 | 两条召回路径分数级差过大 | 采用秩融合，缩放后排序一致 | `src/uniformswap/garment_lookup/postings.py` | `tests/test_recall.py::TestRecall::test_rank_fusion_is_invariant_under_channel_scaling` |
 | TRAP-53 | 同批次其余请求有不同长度 | 按请求独立构造和裁决候选 | `src/uniformswap/entry_slip/service.py` | `tests/test_receipt.py::TestReceipt::test_mixed_batch_matches_single_request` |
 | TRAP-54 | 词典更新时旧检索条目被复用 | 联动更新各阶段版本与输入指纹 | `src/uniformswap/swap_launches/service.py` | `tests/test_receipt.py::TestReceipt::test_revision_invalidates_every_stage_and_returns_from_new_process` |
+| TRAP-61 | 同一俗称在初中和高中指向不同通道 | 词典条目带 `grade`/`allocation` 作用域，按家庭事实消歧并记录被过滤词条 | `src/uniformswap/household_lookup/rewrite.py` | `tests/test_disambiguation.py::TestDisambiguation::test_same_colloquial_term_routes_to_different_channel_by_grade` |
+| TRAP-62 | 扩词铺开后原话命中的通道被截断 | 原话词走 `verbatim` 保护路，未进主路融合集的锚点以保底分捞回且不改排位 | `src/uniformswap/garment_lookup/postings.py` | `tests/test_anchor_protection.py::TestAnchorProtection::test_verbatim_anchor_survives_channel_truncation` |
 
 变动的完整示例在 `sample_data/wardrobe-offers.json`。依次执行登记、发布、正常查询、线上事件、退化查询、增量发布及回滚，由 `demo` 在独立台账重放。

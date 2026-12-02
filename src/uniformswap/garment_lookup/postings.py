@@ -92,14 +92,29 @@ class Postings:
         return matches
 
 
-def rank_fuse(channels, cap):
+def rank_fuse(channels, cap, anchors=()):
+    """秩融合。各路先排名再按 1/(28+rank) 加总，分数级差不会跨路碾压。
+
+    原话锚点（未经词典扩写的原词命中的可办通道）单独走一条保护路：
+    当扩词把候选撑过容量时，未进入任何主路融合集的锚点文档会被捞回，
+    保证原话单独能找到的通道不被扩写噪声截断。已在融合集里的文档不
+    再获得锚点加分，因此锚点只防丢失、不主导排位。
+    """
     ledger = defaultdict(list)
     for label, raw in channels.items():
         ranked = sorted((name for name in raw if raw[name] > 0), key=lambda name: (-raw[name], name))
         for rank, name in enumerate(ranked[:cap], 1):
             ledger[name].append((label, 1.0 / (28 + rank)))
+    # 保底分低于主路末位（1/(28+cap)），纯锚点文档永远排在主路候选之后。
+    floor = 1.0 / (28 + cap)
+    rescued = 0
+    for rank, name in enumerate(anchors, 1):
+        if name in ledger:
+            continue
+        ledger[name].append(('verbatim', floor / (rank + 1)))
+        rescued += 1
     return {name: (sum(score for _, score in evidence), tuple(lane for lane, _ in evidence))
-            for name, evidence in ledger.items()}
+            for name, evidence in ledger.items()}, rescued
 
 
 from collections import defaultdict

@@ -1,5 +1,5 @@
 from .contracts import SearchTerms
-from .rewrite import expand, extract_focus, signed_terms
+from .rewrite import expand, extract_focus, signed_terms, verbatim_terms
 from ..primitives import Problem, key
 
 
@@ -18,7 +18,13 @@ def prepare(frame, edition, previous=None):
         raise Problem('EMPTY_SEARCH','query')
     without_facts, request_options = extract_focus(effective,frame.facts)
     locality = key(request_options.get('locale','any'),'locale')
-    text, offsets = expand(without_facts,edition.aliases,locality,frame.at)
+    text, offsets, suppressed = expand(without_facts,edition.aliases,locality,frame.at,request_options)
     add,remove = signed_terms(text)
+    # 原话单独能命中的词：扩写铺得再开，召回截断也要保住这些词找到的通道。
+    original_terms = tuple(term for term in verbatim_terms(without_facts) if term not in remove)
+    disambiguation = tuple(dict(term=term,target=rule['target'],layer=layer,
+                                grade=rule.get('grade','any'),allocation=rule.get('allocation','any'))
+                           for term,rule,layer in suppressed)
     return SearchTerms(original=effective,changed=text,edition=edition.number,stamp=edition.stamp,
-                       positive=add,excluded=remove,rewrites=offsets,carried=use_prior,facts=request_options)
+                       positive=add,excluded=remove,rewrites=offsets,carried=use_prior,facts=request_options,
+                       disambiguated=disambiguation,verbatim=original_terms)

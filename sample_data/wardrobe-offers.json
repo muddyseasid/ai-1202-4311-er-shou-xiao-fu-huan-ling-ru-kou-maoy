@@ -17,6 +17,20 @@
       "priority": 5,
       "target": "校服 换领",
       "term": "旧制服"
+    },
+    {
+      "allocation": "counter",
+      "grade": "jr",
+      "priority": 5,
+      "target": "校服 换领 初中柜台",
+      "term": "旧校服"
+    },
+    {
+      "allocation": "counter",
+      "grade": "sr",
+      "priority": 5,
+      "target": "校服 换领 高中柜台",
+      "term": "旧校服"
     }
   ],
   "aliases_next": [

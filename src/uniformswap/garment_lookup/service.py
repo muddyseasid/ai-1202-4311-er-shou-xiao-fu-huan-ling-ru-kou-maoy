@@ -18,11 +18,17 @@ def collect_hits(rows, dictionary, latest, budget):
     indexed = document_set.lexical(terms,unmasked)
     nearby = document_set.secondary(terms,unmasked)
     labeled = domain_lane(document_set,dictionary,indexed.keys()|nearby.keys())
+    # 只拿原话（未经扩写）跑一遍稀疏召回：这些通道在截断时有保护位，
+    # 扩词铺得再开也不会把原话证据冲掉。
+    verbatim = document_set.lexical(dictionary.verbatim,unmasked) if dictionary.verbatim else {}
+    anchors = tuple(sorted(verbatim,key=lambda name:(-verbatim[name],name)))
     lane_data = {'lexical':indexed,'facet':nearby,'domain':labeled}
-    ledger = rank_fuse(lane_data,budget)
+    ledger, rescued = rank_fuse(lane_data,budget,anchors)
     ordered = sorted(ledger,key=lambda item:(-ledger[item][0],item))
     compact = tuple(Hit(document_set.documents[item],*ledger[item],document_set.matched(item,terms),latest.number) for item in ordered)
-    return compact,{side:len(available) for side,available in lane_data.items()}
+    route_counts = {side:len(available) for side,available in lane_data.items()}
+    route_counts['verbatim'] = rescued
+    return compact,route_counts
 
 
 def retrieve(intent, edition, frame, live):

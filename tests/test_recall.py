@@ -24,9 +24,10 @@ class TestRecall(Workspace):
     def test_rank_fusion_is_invariant_under_channel_scaling(self):
         # TRAP-50: unrelated scales must not swamp the other retrieval path.
         raw = {'lex':{'first':2,'second':1},'metadata':{'second':500,'first':2}}
-        expected = rank_fuse(raw,20)
+        expected, rescued = rank_fuse(raw,20)
         scaled = {**raw,'metadata':{'second':500_000_000,'first':2_000_000}}
-        self.assertEqual(rank_fuse(scaled,20),expected)
+        self.assertEqual(rank_fuse(scaled,20)[0],expected)
+        self.assertEqual(rescued,0)
         self.assertAlmostEqual(expected['first'][0],1/29+1/30)
         self.assertEqual(expected['first'][1],('lex','metadata'))
 

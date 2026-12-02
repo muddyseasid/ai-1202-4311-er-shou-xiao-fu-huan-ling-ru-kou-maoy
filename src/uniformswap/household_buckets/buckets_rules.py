@@ -66,8 +66,8 @@ def uniform_allocation(hit, requirements, frame):
     }
 
 
-def verify_need(self):
-    if self.grade not in ('jr','sr'):
+def verify_need(requirements):
+    if requirements.grade not in ('jr','sr'):
         raise Problem('UNKNOWN_SCHOOL_GRADE')
 
 
